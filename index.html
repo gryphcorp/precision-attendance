@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<title>Precision Attendance Ledger</title>
+
+<!-- PWA / iPhone home screen setup -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#141416">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Attendance">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- ============ LOCK SCREEN ============ -->
+<div id="lock">
+  <svg class="lock-logo" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#1e1e21"/><rect x="16" y="16" width="68" height="12" rx="6" fill="#d62026"/><rect x="16" y="34" width="68" height="12" rx="6" fill="#d62026"/><rect x="16" y="52" width="68" height="12" rx="6" fill="#d62026"/><rect x="16" y="70" width="68" height="12" rx="6" fill="#d62026"/></svg>
+  <h1>Precision Attendance</h1>
+  <p>Enter the shop PIN to open the ledger.</p>
+  <input id="lockInput" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="••••">
+  <button id="lockBtn">Unlock</button>
+  <div class="lock-error" id="lockError"></div>
+</div>
+
+<!-- ============ APP ============ -->
+<div id="app" class="hidden">
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#1e1e21"/><rect x="16" y="16" width="68" height="12" rx="6" fill="#d62026"/><rect x="16" y="34" width="68" height="12" rx="6" fill="#d62026"/><rect x="16" y="52" width="68" height="12" rx="6" fill="#d62026"/><rect x="16" y="70" width="68" height="12" rx="6" fill="#d62026"/></svg>
+      <div class="brand-text">
+        <b>Precision Attendance</b>
+        <span>Garage Door Ledger</span>
+      </div>
+    </div>
+    <div class="sync-dot" id="syncDot" title="Sync status"></div>
+    <button class="icon-btn" id="exportBtn" title="Export CSV">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+  </header>
+
+  <nav class="tabs">
+    <button data-tab="calendar" class="active">Calendar</button>
+    <button data-tab="employees">Employees</button>
+  </nav>
+
+  <main>
+    <!-- ===== CALENDAR TAB ===== -->
+    <section id="tab-calendar">
+      <div class="cal-toolbar">
+        <div class="cal-nav">
+          <button id="prevBtn" aria-label="Previous">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M15 18l-6-6 6-6" stroke="#141416" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <div class="cal-title" id="calTitle">Month 2026</div>
+          <button id="nextBtn" aria-label="Next">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M9 18l6-6-6-6" stroke="#141416" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+        <div class="view-switch" id="viewSwitch">
+          <button data-view="day">Day</button>
+          <button data-view="week">Week</button>
+          <button data-view="month" class="active">Month</button>
+          <button data-view="year">Year</button>
+        </div>
+      </div>
+
+      <div class="legend">
+        <div class="chip"><span class="dot" style="background:#e08a1e"></span>Called off</div>
+        <div class="chip"><span class="dot" style="background:#d62026"></span>Missed</div>
+        <div class="chip"><span class="dot" style="background:#2563a8"></span>Vacation</div>
+        <div class="chip"><span class="dot" style="background:#6c4fc2"></span>Late</div>
+      </div>
+
+      <div id="calendarHost"></div>
+    </section>
+
+    <!-- ===== EMPLOYEES TAB ===== -->
+    <section id="tab-employees" style="display:none;">
+      <div class="emp-grid" id="empGrid"></div>
+    </section>
+  </main>
+
+  <button class="fab" id="fabAdd" aria-label="Add entry">+</button>
+</div>
+
+<!-- ============ ADD / EDIT ENTRY SHEET ============ -->
+<div class="overlay hidden" id="entryOverlay">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <h2 id="entryTitle">New entry</h2>
+    <div class="field">
+      <label for="entryEmployee">Employee</label>
+      <select id="entryEmployee"></select>
+    </div>
+    <div class="field">
+      <label for="entryDate">Date</label>
+      <input type="date" id="entryDate">
+    </div>
+    <div class="field">
+      <label>Status</label>
+      <div class="status-choices" id="statusChoices">
+        <div class="status-choice" data-status="called_off" style="color:#e08a1e">Called Off</div>
+        <div class="status-choice" data-status="missed" style="color:#d62026">Missed</div>
+        <div class="status-choice" data-status="vacation" style="color:#2563a8">Vacation</div>
+        <div class="status-choice" data-status="late" style="color:#6c4fc2">Late</div>
+      </div>
+    </div>
+    <div class="field">
+      <label for="entryNote">Note (optional)</label>
+      <textarea id="entryNote" placeholder="Reason, details..."></textarea>
+    </div>
+    <div class="sheet-actions">
+      <button class="btn btn-ghost" id="entryCancel">Cancel</button>
+      <button class="btn btn-danger hidden" id="entryDelete">Delete</button>
+      <button class="btn btn-primary" id="entrySave">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ ADD / EDIT EMPLOYEE SHEET ============ -->
+<div class="overlay hidden" id="empOverlay">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <h2 id="empSheetTitle">Add employee</h2>
+    <div class="field">
+      <label for="empName">Name</label>
+      <input type="text" id="empName" placeholder="Full name">
+    </div>
+    <div class="field">
+      <label for="empPto">Starting PTO balance (days)</label>
+      <input type="number" id="empPto" value="10" min="0">
+    </div>
+    <div class="sheet-actions">
+      <button class="btn btn-ghost" id="empCancel">Cancel</button>
+      <button class="btn btn-danger hidden" id="empDelete">Remove</button>
+      <button class="btn btn-primary" id="empSave">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- Firebase (modular SDK via CDN) -->
+<script type="module" src="firebase-config.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
